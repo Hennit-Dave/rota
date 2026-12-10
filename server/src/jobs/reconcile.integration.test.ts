@@ -290,11 +290,16 @@ test('SKIP LOCKED: a row locked by another transaction is skipped, and the pass 
   let locked!: () => void;
   const isLocked = new Promise<void>((res) => (locked = res));
 
-  const holder = prismaA.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM work_rows WHERE id = ${row.id}::uuid FOR UPDATE`;
-    locked();
-    await hold;
-  });
+  // The holder stays open for the whole pass below, so it gets a generous timeout: Prisma's 5 s default would make the holder's own
+  // commit fail on a slow shard even though the pass never waited on it. The 30 s race below is the blocking check.
+  const holder = prismaA.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT id FROM work_rows WHERE id = ${row.id}::uuid FOR UPDATE`;
+      locked();
+      await hold;
+    },
+    { timeout: 60_000 },
+  );
   await isLocked;
   try {
     // The holder only releases after this block, so finishing at all means the pass did not wait on it.
@@ -478,11 +483,15 @@ test('Valkey rejecting the add after a failed-job bump keeps the bump and makes 
   const queue = newQueue();
   const row = await makeRow(prismaA);
   await failJobAt(queue, row.id, 1);
-  const real = queue.getJobState.bind(queue);
+  // Reject only this row's add. Other pending rows on the shard reach the real queue, so a row that sorts first cannot end the pass
+  // before this one is bumped.
   const flaky: any = {
-    getJobState: real,
+    getJobState: queue.getJobState.bind(queue),
     getJob: queue.getJob.bind(queue),
-    add: async () => { throw new Error('OOM command not allowed when used memory > maxmemory'); },
+    add: async (name: string, data: { rowId: string }, opts: unknown) => {
+      if (data.rowId === row.id) throw new Error('OOM command not allowed when used memory > maxmemory');
+      return queue.add(name, data as any, opts as any);
+    },
   };
 
   const result = await reconcileShard('A', prismaA, flaky, { trigger: 'startup', maxRecoveries: 5 });
