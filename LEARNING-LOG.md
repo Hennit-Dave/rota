@@ -265,3 +265,13 @@ I learned that the queue can lose a job without losing the record that the work 
 ## 2026-11-06 — k6 load test (PR #81) · Self-study: Load testing
 
 I learned that a 96% cache hit rate means most requests reused cached data, reducing the time spent fetching it again. It did not make every request fast because the session check still queries the database on every request. The cache speeds up one part of the request, but other work can still cause delays.
+
+## 2026-12-11 — Idle connections and database compute (PR #88)
+
+I learned that Aiven dropping idle connections every five minutes triggered sweeps of both shards, stopping Neon from getting five quiet minutes to sleep; shard A used all 100 CU-hours by November 20. Sending a PING every 15 seconds on every long-lived Valkey connection prevents these idle disconnects, while TCP keepalive does not reset Aiven’s application idle timer. My before-and-after screenshots showed the improvement, with Neon sleeping at 4:23 PM after the deploy. A silently lost job can now wait up to about 32 minutes for the timed sweep, but a real outage still triggers an immediate sweep on reconnect.
+
+**Interview answer**
+
+Shard A used its full 100 CU-hours by November 20 despite almost no traffic. The worker logs showed a sweep every five minutes, and on November 25 we observed Aiven closing an idle connection at exactly 300 seconds. Each reconnect swept both shards, so Neon never got five quiet minutes to sleep.
+
+We added a PING every 15 seconds to every long-lived Valkey connection, stopping those unnecessary reconnects without querying Neon. The before-and-after screenshots showed that Neon slept at 4:23 PM after deployment. We kept the immediate reconnect sweep, so recovery after a real outage still happens within seconds of reconnecting; only a silently lost job may wait about 32 minutes for the timed sweep.
