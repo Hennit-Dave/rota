@@ -16,11 +16,12 @@ cold start, App Links verified), theme switching.
 
 **Demo video:** [LinkedIn post](https://lnkd.in/p/dn2k73bD) (2:51).
 
-**Live API:** `https://api.rota.davebuilds.design` (deployed on Northflank, ADR 0040). **Unavailable
-until about 1 December 2026.** The Neon Free plan's monthly compute allowance ran out on 20 November,
-and the API and worker are paused until it resets. Cause:
-[ADR 0040, incident](docs/decisions/0040-northflank-deployment.md#incident-neon-free-compute-allowance-exhausted-20-november-2026).
-Fix: [ADR 0041](docs/decisions/0041-valkey-keepalive.md), deployed after the reset. When it is up, `GET /health` returns `{"ok":true}`.
+**Live API:** `https://api.rota.davebuilds.design` (deployed on Northflank, ADR 0040). `GET /health`
+returns `{"ok":true}` when it is running. The API and worker were paused from 20 November to
+10 December 2026, after the Neon Free plan's monthly compute allowance ran out
+([ADR 0040, incident](docs/decisions/0040-northflank-deployment.md#incident-neon-free-compute-allowance-exhausted-20-november-2026)).
+They were resumed on 10 December with the fix ([ADR 0041](docs/decisions/0041-valkey-keepalive.md)) deployed,
+and Neon now suspends both shard primaries when they are idle.
 
 This integration uses Stripe test mode only. Live-payment eligibility has not been verified.
 
@@ -65,8 +66,7 @@ anywhere. Rota moves those rules onto a server that enforces them on every reque
 Covered in full below: ["Run the server locally"](#run-the-server-locally) and ["Run the app"](#run-the-app-android-development-build).
 Short version: `cd server && npm ci && npm run build` then `npm run start:api` / `npm run start:worker`
 (needs a root `.env`, copied from `.env.example`), and the Expo app against either your own local API or
-the deployed one at `https://api.rota.davebuilds.design` (unavailable until about 1 December 2026; see the
-first screen).
+the deployed one at `https://api.rota.davebuilds.design`.
 
 ## Architecture summary
 

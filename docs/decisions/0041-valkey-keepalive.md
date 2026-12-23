@@ -76,5 +76,5 @@ enqueues) and team cache. The consumer's connection (`createWorkerConnection`) i
 - `server/src/jobs/connection.unit.test.ts`: 5 keep-alive tests (one `PING` per interval; nothing on a connection that is not ready,
   and nothing opened; a `PING` with no reply replaces the connection once; an error reply changes nothing; stops on `end`).
 - `server/src/api/app.unit.test.ts`: `GET /health` answers from an app with no database and no Valkey.
-- **Pending, after the Neon reset (about 1 December 2026):** deploy, resume both services (CI/CD back on), and a Neon monitoring
-  screenshot showing the primary suspends after 5 idle minutes.
+- **Deployed 10 December 2026, after the Neon reset:** PR #88 deployed and both services resumed (CI/CD back on). Neon monitoring
+  screenshots that day showed the primary suspending after 5 idle minutes (`LEARNING-LOG.md`).

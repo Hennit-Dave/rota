@@ -151,7 +151,8 @@ by that reasoning alone — see the deployment gate's first check.
   allowance on 20 November 2026, and Neon suspended its compute until the allowance resets (expected
   around 1 December 2026). Shard B's project read 110.13 CU-hours on 25 November, also past the
   allowance. Dave paused `rota-api` and `rota-worker` on Northflank and did not upgrade.
-  **The live API (`https://api.rota.davebuilds.design`) is unavailable until the reset.**
+  The live API (`https://api.rota.davebuilds.design`) was unavailable until both services were
+  resumed on 10 December 2026 (see Resolution below).
 - **Not the cause: the health check.** Northflank's readiness probe calls `GET /health` every 5 seconds.
   That route answers from memory and touches neither Postgres nor Valkey (`server/src/api/app.ts`).
 - **The cause: the worker's reconnect-triggered reconciliation sweep (ADR 0004).**
@@ -175,3 +176,7 @@ by that reasoning alone — see the deployment gate's first check.
   proven with a Neon monitoring screenshot showing the primary suspends after 5 idle minutes. Until it
   is deployed, resuming `rota-worker` would spend the allowance the same way. Making the 30-minute
   timed sweep skip when no work is due is issue #87, not done.
+- **Resolution (10 December 2026).** After the allowance reset, both shard primaries were capped at
+  0.25 CU, ADR 0041 (PR #88) was deployed to `rota-api` and `rota-worker`, and both were resumed.
+  Neon monitoring screenshots that day showed the primaries suspending after 5 idle minutes
+  (`LEARNING-LOG.md`).
